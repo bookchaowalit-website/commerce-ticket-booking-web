@@ -13,4 +13,4 @@ to bookchaowalit.com). Box-office pieces (`.tb-*`) live in `app/globals.css`.
   dimming Reserve. On phones a bar right after the seat map (in the page flow, never floating over seats) shows the selection count and jumps to the form.
 - Bookings made in this browser are listed below, with an empty state.
 
-Bookings stay in the visitor's browser; nothing is paid, sent or held anywhere else.
+Bookings stay in the visitor's browser; nothing is paid, and no booking is sent or held anywhere else.

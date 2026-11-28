@@ -116,7 +116,7 @@ export default function Home() {
           )}
         </section>
 
-        <p className="as-note">A seat-map interaction demo. Bookings stay in this browser; nothing is paid, sent or held anywhere else.</p>
+        <p className="as-note">A seat-map interaction demo. Bookings stay in this browser: nothing is paid, and no booking is sent or held anywhere else.</p>
       </main>
 
       <p className="as-sr" role="status" aria-live="polite">{announcement}</p>
