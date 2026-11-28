@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
   openGraph: { type: "website", url: "/", title: "Box Office | Seat map demo", description: "Choose open seats and keep the booking in your browser.", siteName: "Bookchaowalit", ...SOCIAL_CARD.openGraph },
-  twitter: { title: "Box Office | Seat map demo", description: "Choose open seats and keep the booking in your browser.", ...SOCIAL_CARD.twitter },
+  twitter: SOCIAL_CARD.twitter,
   robots: { index: true, follow: true },
 };
 
