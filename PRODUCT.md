@@ -28,7 +28,10 @@ A portfolio visitor who wants to try a small seat-picking interaction.
 ## Live URL and deploy state
 
 - Live: https://ticket-booking.bookchaowalit.com (HTTP 200 on 2026-10-23).
-- The Vercel project `bookchaowalit-ticket-booking-frontend` is deployed only by CLI. Its last production deploy is the CVE patch (2026-10-23, CLI, commit d7038be). Its Git link names the old repository `bookchaowalit/bookchaowalit-ticket-booking-frontend`, so a push to `main` does not deploy: the L2 work stays undeployed until the owner reconnects Vercel Git to this repository (owner action D9). `NEXT_PUBLIC_SENTRY_DSN` is already set on the Vercel project (Sentry project `commerce-ticket-booking-web`, org `personal-yu0`).
+- The Vercel project `bookchaowalit-ticket-booking-frontend` is Git-linked to this repository with production branch
+  `main`, so a push to `main` starts a production deploy (production updates once the build succeeds) (verified 2026-11-28 via the Vercel API). Production was at `main` HEAD 035fa8c
+  on that date (last deploy made via Vercel Git). CI and the Vercel deploy run separately. `NEXT_PUBLIC_SENTRY_DSN` is
+  already set on the Vercel project (Sentry project `commerce-ticket-booking-web`, org `personal-yu0`).
 
 ## Boundaries
 

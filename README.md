@@ -2,7 +2,7 @@
 
 A one-show seat map: pick open seats, leave a name and keep the booking stub in this browser. Seats you booked stay taken after a reload. Demo data only; no payment or shared reservation.
 
-Live: https://ticket-booking.bookchaowalit.com (deployed by Vercel CLI; it can lag `main`, see `PRODUCT.md`).
+Live: https://ticket-booking.bookchaowalit.com (Vercel project Git-linked to `main`, a push to `main` starts a deploy; see `PRODUCT.md`).
 
 ## What it does not do
 
