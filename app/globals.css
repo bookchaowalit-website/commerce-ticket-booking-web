@@ -122,4 +122,4 @@ legend{padding:0;margin-bottom:6px;font-weight:500}
 /* The footer ends short pages at the bottom of the window. main only takes focus from script, so it needs no ring. */
 body>main{flex:1 0 auto}
 body>main:focus-visible{outline:none}
-.nowrap{white-space:nowrap}
+.together{display:inline-block}
