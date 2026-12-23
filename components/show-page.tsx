@@ -68,7 +68,7 @@ export function ShowPage({ show, date, seats, tickets, now, notice, onDate, onSe
             <div className="zones">
               {show.zones.map((z) => (
                 <button key={z.key} type="button" data-wide={z.key === "s" || z.key === "b" || undefined} aria-pressed={z.key === zone.key}
-                  onClick={() => { setWarning(""); setZoneKey(z.key); if (window.innerWidth <= 900) picker.current?.scrollIntoView({ block: "start" }); }}>
+                  onClick={(event) => { setWarning(""); setZoneKey(z.key); if (event.detail > 0 && window.innerWidth <= 900) picker.current?.scrollIntoView({ block: "start" }); }}>
                   <strong>{z.name}</strong><span>{baht(z.price)}</span><span>เหลือ {seatsLeft(show, date, z, tickets)}</span>
                 </button>
               ))}

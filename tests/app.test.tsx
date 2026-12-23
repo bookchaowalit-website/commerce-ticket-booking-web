@@ -91,7 +91,12 @@ describe("booking", () => {
     expect($(".ticket").textContent).toContain("Mina");
     expect($(".qr path").getAttribute("d")!.length).toBeGreaterThan(100);
     expect(saved()).toHaveLength(1);
-    expect(localStorage.getItem(STORAGE_KEY)).not.toContain("mina@example.com");
+    const kept = localStorage.getItem(STORAGE_KEY)!;
+    expect(kept).not.toContain("mina@example.com");
+    const from = (value: string) => { localStorage.setItem(STORAGE_KEY, value); act(() => { window.dispatchEvent(new Event("storage")); }); };
+    from("[]"); // cancelled in another tab
+    expect(host.querySelector(".success")).toBeNull();
+    from(kept);
 
     visit("event-fah-lang-fon");
     expect(openSeats()).toHaveLength(before - 2);
@@ -125,6 +130,8 @@ describe("booking", () => {
     expect($(".order-bar").textContent).toContain("ยังไม่ได้เลือกบัตร");
     press(openSeats()[0]);
     visit("event-lam-sing");
+    expect($(".order-bar").textContent).toContain("ยังไม่ได้เลือกบัตร");
+    visit("event-jazz-trok");
     expect($(".order-bar").textContent).toContain("ยังไม่ได้เลือกบัตร");
   });
 

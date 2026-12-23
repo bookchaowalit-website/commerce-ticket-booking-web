@@ -52,6 +52,7 @@ export default function Home() {
   let current = order;
   if (show && (order.show !== show.id || !show.dates.includes(order.date) || !isOpen(show, order.date, now))) {
     current = { ...EMPTY, show: show.id, date: nextDate(show, now), notice: order.show === show.id && order.seats.length ? DATE_OVER : "" };
+    setOrder(current);
   } else if (show) {
     // Another tab may have booked some of the picked seats: drop only those, for good.
     const seats = openSeats(show, order.date, order.seats, tickets);
@@ -111,7 +112,7 @@ export default function Home() {
   } else if (hash === "checkout" && ordered && order.seats.length && order.until) {
     view = <Checkout show={ordered} date={order.date} seats={order.seats} until={order.until} contact={contact} onContact={setContact} onPay={pay} />;
   } else if (hash === "tickets") {
-    view = <Tickets tickets={tickets} booked={booked}
+    view = <Tickets tickets={tickets} booked={tickets.some((ticket) => ticket.code === booked) ? booked : ""}
       onCancel={(code) => { setBooked(""); inTurn(() => ticketStore.update((saved) => saved.filter((ticket) => ticket.code !== code))); }} />;
   } else {
     view = <Listing shows={shows} now={now} filter={filter} onFilter={setFilter} />;
