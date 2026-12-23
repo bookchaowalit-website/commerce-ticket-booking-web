@@ -195,9 +195,11 @@ describe("booking", () => {
       settle();
       fillContact();
       submit();
-      visit("event-fah-lang-fon");
-      press(all(".seat[aria-pressed=true]")[0]);
+      window.location.hash = "event-fah-lang-fon"; // its turn comes before the page has re-rendered
       act(() => waiting[0]());
+      settle();
+      expect(saved()).toEqual([]);
+      press(all(".seat[aria-pressed=true]")[0]);
       expect(saved()).toEqual([]);
       expect(pickedIds()).toHaveLength(1);
     } finally {
@@ -280,6 +282,19 @@ describe("booking", () => {
     expect($(".pick [aria-pressed=true]").textContent).toContain("21");
     expect($(".order-bar").textContent).toContain("ผ่านไปแล้ว");
     expect(pickedIds()).toEqual([]);
+  });
+
+  it("does not open the checkout without a hold", () => {
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    press(button("ไปชำระเงิน"));
+    settle();
+    visit("event-fah-lang-fon");
+    press(button("21 ก.พ."));
+    press(button("2 ที่"));
+    visit("checkout"); // the browser's Forward button
+    expect(host.querySelector("form .go")).toBeNull();
+    expect(all(".shows li")).toHaveLength(6);
   });
 
   it("shows the listing for a checkout link with nothing picked", () => {

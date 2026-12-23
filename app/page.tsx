@@ -81,7 +81,7 @@ export default function Home() {
     const attempt = {};
     paying.current = attempt;
     inTurn(() => {
-      if (paying.current !== attempt) return;
+      if (paying.current !== attempt || window.location.hash !== "#checkout") return;
       paying.current = null;
       if (isOver(order.until)) return release(HOLD_OVER);
       if (order.date < bangkokDay()) return release(DATE_OVER);
@@ -104,7 +104,7 @@ export default function Home() {
         setOrder({ ...current, until: current.until || Date.now() + HOLD_MS, notice: "" });
         go("checkout");
       }} />;
-  } else if (hash === "checkout" && ordered && order.seats.length) {
+  } else if (hash === "checkout" && ordered && order.seats.length && order.until) {
     view = <Checkout show={ordered} date={order.date} seats={order.seats} until={order.until} contact={contact} onContact={setContact} onPay={pay} />;
   } else if (hash === "tickets") {
     view = <Tickets tickets={tickets} booked={booked}
