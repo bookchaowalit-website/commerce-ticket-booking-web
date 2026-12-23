@@ -4,7 +4,7 @@ import { bangkokNow, isOpen, nextDate, seatRows, seatsLeft, showsOn } from "@/li
 // Stateless JSON-RPC MCP endpoint over the sample shows. Tickets live only in each visitor's browser, so no tool can
 // book and no tool reports anyone's tickets.
 
-type RpcRequest = { id?: number | string | null; method?: string; params?: { name?: string; arguments?: Record<string, unknown> } };
+type RpcRequest = { id?: number | string | null; method?: string; params?: { name?: string; arguments?: unknown } };
 
 const TOOLS = [
   { name: "list_concerts", description: "The sample concerts with dates, zones and prices in baht (made-up data)", inputSchema: { type: "object", properties: {} } },
@@ -21,16 +21,18 @@ class RpcError extends Error {
   }
 }
 
-function callTool(name: string | undefined, args: Record<string, unknown> = {}) {
+function callTool(name: string | undefined, args: unknown = {}) {
+  if (typeof args !== "object" || args === null) throw new RpcError(-32602, "arguments must be an object");
+  const { concert, date: asked } = args as Record<string, unknown>;
   const now = bangkokNow();
   const shows = showsOn(now).map((show) => ({ ...show, dates: show.dates.filter((day) => isOpen(show, day, now)) }));
   switch (name) {
     case "list_concerts":
       return { concerts: shows.map(({ id, name, genre, city, venue, dates, time, zones }) => ({ id, name, genre, city, venue, dates, time, zones: zones.map((z) => ({ name: z.name, price: z.price })) })) };
     case "get_seat_map": {
-      const show = shows.find((item) => item.id === args.concert);
-      if (!show) throw new RpcError(-32602, `No concert ${String(args.concert)}`);
-      const date = args.date === undefined ? nextDate(show, now) : args.date;
+      const show = shows.find((item) => item.id === concert);
+      if (!show) throw new RpcError(-32602, `No concert ${String(concert)}`);
+      const date = asked === undefined ? nextDate(show, now) : asked;
       if (typeof date !== "string" || !show.dates.includes(date)) throw new RpcError(-32602, `No date ${String(date)}`);
       return {
         concert: show.id, date,

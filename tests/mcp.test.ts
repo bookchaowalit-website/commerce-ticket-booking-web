@@ -13,7 +13,7 @@ describe("MCP route", () => {
     expect(body.result.tools.map((t: { name: string }) => t.name)).toEqual(["list_concerts", "get_seat_map"]);
   });
 
-  const call = async (name: string, args?: object) =>
+  const call = async (name: string, args?: object | null) =>
     (await rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).json();
 
   it("lists the sample concerts", async () => {
@@ -32,6 +32,10 @@ describe("MCP route", () => {
   it("rejects an unknown concert or date", async () => {
     expect((await call("get_seat_map", { concert: "nope" })).error.code).toBe(-32602);
     expect((await call("get_seat_map", { concert: "piano-khuen", date: "2020-01-01" })).error.code).toBe(-32602);
+  });
+
+  it("rejects arguments that are not an object", async () => {
+    expect((await call("get_seat_map", null)).error.code).toBe(-32602);
   });
 
   it("rejects a date that is not text", async () => {

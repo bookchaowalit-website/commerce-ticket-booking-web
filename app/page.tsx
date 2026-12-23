@@ -18,6 +18,7 @@ const everyMinute = (listener: () => void) => {
 
 type Order = { show: string; date: string; seats: Seat[]; until: number; notice: string };
 const EMPTY: Order = { show: "", date: "", seats: [], until: 0, notice: "" };
+const NO_CONTACT: Contact = { name: "", email: "", tel: "" };
 const HOLD_OVER = "หมดเวลากันที่นั่งแล้ว เลือกใหม่ได้เลย";
 const DATE_OVER = "รอบที่เลือกผ่านไปแล้ว เลือกรอบใหม่ได้เลย";
 const SEATS_GONE = "ที่นั่งบางส่วนที่เลือกเพิ่งถูกจองไป เอาออกให้แล้ว";
@@ -29,7 +30,7 @@ export default function Home() {
   const tickets = useSyncExternalStore(ticketStore.subscribe, ticketStore.getSnapshot, ticketStore.getServerSnapshot);
   const [order, setOrder] = useState<Order>(EMPTY);
   const [filter, setFilter] = useState({ q: "", city: "", genre: "" });
-  const [contact, setContact] = useState<Contact>({ name: "", email: "", tel: "" });
+  const [contact, setContact] = useState<Contact>(NO_CONTACT);
   const [booked, setBooked] = useState("");
   const main = useRef<HTMLElement>(null);
   const shown = useRef(hash);
@@ -94,6 +95,7 @@ export default function Home() {
       if (!ticket) return go(`event-${order.show}`); // the show page drops the seats that are gone and says so
       ticketStore.update((saved) => [...saved, ticket]);
       setOrder(EMPTY);
+      setContact(NO_CONTACT);
       setBooked(ticket.code);
       go("tickets");
     });

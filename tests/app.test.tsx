@@ -100,6 +100,10 @@ describe("booking", () => {
 
     visit("event-fah-lang-fon");
     expect(openSeats()).toHaveLength(before - 2);
+    press(openSeats()[0]);
+    press(button("ไปชำระเงิน"));
+    settle();
+    expect($<HTMLInputElement>("#name").value).toBe(""); // the next buyer starts with an empty form
     visit("tickets");
     press(button("ยกเลิกการจอง"));
     expect(saved()).toHaveLength(1);
