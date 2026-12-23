@@ -23,7 +23,7 @@ class RpcError extends Error {
 
 function callTool(name: string | undefined, args: Record<string, unknown> = {}) {
   const today = bangkokDay();
-  const shows = showsOn(today);
+  const shows = showsOn(today).map((show) => ({ ...show, dates: show.dates.filter((day) => day >= today) }));
   switch (name) {
     case "list_concerts":
       return { concerts: shows.map(({ id, name, genre, city, venue, dates, time, zones }) => ({ id, name, genre, city, venue, dates, time, zones: zones.map((z) => ({ name: z.name, price: z.price })) })) };

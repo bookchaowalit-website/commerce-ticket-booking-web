@@ -185,6 +185,26 @@ describe("booking", () => {
     }
   });
 
+  it("drops a payment still waiting for its turn when the buyer goes back", () => {
+    const waiting: (() => void)[] = [];
+    Object.defineProperty(navigator, "locks", { configurable: true, value: { request: (_: string, work: () => void) => { waiting.push(work); } } });
+    try {
+      visit("event-fah-lang-fon");
+      press(button("2 ที่"));
+      press(button("ไปชำระเงิน"));
+      settle();
+      fillContact();
+      submit();
+      visit("event-fah-lang-fon");
+      press(all(".seat[aria-pressed=true]")[0]);
+      act(() => waiting[0]());
+      expect(saved()).toEqual([]);
+      expect(pickedIds()).toHaveLength(1);
+    } finally {
+      Reflect.deleteProperty(navigator, "locks");
+    }
+  });
+
   it("drops only the seat another tab booked", () => {
     visit("event-fah-lang-fon");
     press(button("3 ที่"));

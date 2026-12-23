@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/mcp/route";
 
 function rpc(body: unknown) {
@@ -32,6 +32,17 @@ describe("MCP route", () => {
   it("rejects an unknown concert or date", async () => {
     expect((await call("get_seat_map", { concert: "nope" })).error.code).toBe(-32602);
     expect((await call("get_seat_map", { concert: "piano-khuen", date: "2020-01-01" })).error.code).toBe(-32602);
+  });
+
+  it("leaves out dates that have passed", async () => {
+    vi.useFakeTimers({ now: new Date("2027-02-21T05:00:00Z"), toFake: ["Date"] });
+    try {
+      const { result } = await call("list_concerts");
+      expect(result.concerts.find((c: { id: string }) => c.id === "fah-lang-fon").dates).toEqual(["2027-02-21"]);
+      expect((await call("get_seat_map", { concert: "fah-lang-fon", date: "2027-02-20" })).error.code).toBe(-32602);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("answers initialize", async () => {

@@ -33,11 +33,12 @@ export default function Home() {
   const [booked, setBooked] = useState("");
   const main = useRef<HTMLElement>(null);
   const shown = useRef(hash);
-  const paying = useRef(false);
+  const paying = useRef<object | null>(null); // the payment waiting for its turn; leaving the checkout drops it
 
   useEffect(() => {
     if (shown.current === hash) return;
     shown.current = hash;
+    paying.current = null;
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, [hash]);
@@ -77,9 +78,11 @@ export default function Home() {
 
   const pay = () => {
     if (paying.current) return;
-    paying.current = true;
+    const attempt = {};
+    paying.current = attempt;
     inTurn(() => {
-      paying.current = false;
+      if (paying.current !== attempt) return;
+      paying.current = null;
       if (isOver(order.until)) return release(HOLD_OVER);
       if (order.date < bangkokDay()) return release(DATE_OVER);
       const ticket = ordered && createTicket(ordered, order.date, order.seats, contact.name, ticketStore.getSnapshot());
