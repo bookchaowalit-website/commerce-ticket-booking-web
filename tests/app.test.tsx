@@ -62,6 +62,15 @@ describe("listing", () => {
   });
 });
 
+describe("listing dates", () => {
+  it("counts only the dates that can still be booked", () => {
+    expect($(".shows").textContent).toContain("(3 รอบ)");
+    vi.setSystemTime(new Date("2027-01-16T05:00:00Z"));
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect($(".shows li").textContent).toContain("(2 รอบ)");
+  });
+});
+
 describe("booking", () => {
   it("goes from seats through checkout to a saved ticket, then cancels it", () => {
     visit("event-fah-lang-fon");
@@ -140,7 +149,7 @@ describe("booking", () => {
     settle();
     fillContact();
     const seats = ids.map((id) => ({ zone: "c", zoneName: "กลาง", price: 2550, id }));
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ code: "NW-OTHER2", show: "fah-lang-fon", name: "x", venue: "x", date: "2027-02-20", time: "19:00", buyer: "x", seats, total: 1 }]));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ code: "NW-THERE2", show: "fah-lang-fon", name: "x", venue: "x", date: "2027-02-20", time: "19:00", buyer: "x", seats, total: 1 }]));
     submit();
     settle();
     expect(saved()).toHaveLength(1);
@@ -148,7 +157,7 @@ describe("booking", () => {
   });
 
   const other = (ids: string[], date = "2027-02-20") => localStorage.setItem(STORAGE_KEY, JSON.stringify([{
-    code: "NW-OTHER2", show: "fah-lang-fon", name: "x", venue: "x", date, time: "19:00", buyer: "x", total: 1,
+    code: "NW-THERE2", show: "fah-lang-fon", name: "x", venue: "x", date, time: "19:00", buyer: "x", total: 1,
     seats: ids.map((id) => ({ zone: "c", zoneName: "กลาง", price: 2550, id })),
   }]));
   const pickedIds = () => all(".seat[aria-pressed=true]").map((s) => s.getAttribute("aria-label")!.split(" ")[1]);
@@ -169,7 +178,7 @@ describe("booking", () => {
       other(ids);
       act(() => waiting[0]());
       settle();
-      expect(saved().map((t: { code: string }) => t.code)).toEqual(["NW-OTHER2"]);
+      expect(saved().map((t: { code: string }) => t.code)).toEqual(["NW-THERE2"]);
       expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
     } finally {
       Reflect.deleteProperty(navigator, "locks");
@@ -185,6 +194,31 @@ describe("booking", () => {
     expect(pickedIds()).toEqual(ids.slice(1));
     expect($(".order-bar").textContent).toContain("2 ใบ");
     expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
+  });
+
+  it("does not bring a dropped seat back when the other tab cancels", () => {
+    visit("event-fah-lang-fon");
+    press(button("3 ที่"));
+    const ids = pickedIds();
+    other([ids[0]]);
+    act(() => { window.dispatchEvent(new Event("storage")); });
+    localStorage.setItem(STORAGE_KEY, "[]");
+    act(() => { window.dispatchEvent(new Event("storage")); });
+    expect(pickedIds()).toEqual(ids.slice(1));
+  });
+
+  it("keeps the picks when the same date is pressed again, and other zones when seats are found together", () => {
+    visit("event-fah-lang-fon");
+    press(button("4 ที่"));
+    press($(".pick [aria-pressed=true]"));
+    expect(pickedIds()).toHaveLength(4);
+    press(button("ฝั่งซ้าย"));
+    press(button("3 ที่"));
+    expect($(".warning").textContent).toContain("สูงสุด 6 ใบ");
+    expect($(".order-bar").textContent).toContain("4 ใบ");
+    press(button("2 ที่"));
+    expect($(".order-bar").textContent).toContain("6 ใบ");
+    expect($(".order-bar").textContent).toContain("กลาง");
   });
 
   it("keeps the hold running after going back to the seats", () => {

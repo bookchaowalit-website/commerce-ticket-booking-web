@@ -118,7 +118,7 @@ describe("createTicket", () => {
     expect(parseTickets(null)).toBeNull();
     expect(parseTickets("{oops")).toBeNull();
     expect(parseTickets("{}")).toBeNull();
-    const bad: unknown[] = [null, 3, { ...ticket, date: "2027-13-45" }, { ...ticket, date: "soon" }, { ...ticket, total: null }, { ...ticket, seats: [3] }, { ...ticket, seats: "A1" }];
+    const bad: unknown[] = [null, 3, { ...ticket, date: "2027-13-45" }, { ...ticket, date: "soon" }, { ...ticket, code: "x".repeat(5000) }, { ...ticket, total: null }, { ...ticket, seats: [3] }, { ...ticket, seats: "A1" }];
     expect(parseTickets(JSON.stringify([ticket, ...bad]))).toEqual([ticket]);
   });
 });

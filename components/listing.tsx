@@ -6,6 +6,7 @@ type Filter = { q: string; city: string; genre: string };
 export function Listing({ shows, today, filter, onFilter }: { shows: Show[]; today: string; filter: Filter; onFilter: (filter: Filter) => void }) {
   const found = searchShows(shows, filter);
   const first = shows[0];
+  const datesLeft = (show: Show) => show.dates.filter((day) => day >= today).length;
   return (
     <>
       <section className="hero"><div className="wrap">
@@ -36,7 +37,7 @@ export function Listing({ shows, today, filter, onFilter }: { shows: Show[]; tod
                 <Poster art={show.art} name={show.name} />
                 <h2>{show.name}</h2>
                 <p>{show.tagline}</p>
-                <p className="soft">{formatDay(nextDate(show, today))}{show.dates.length > 1 ? ` (${show.dates.length} รอบ)` : ""}<br />{show.venue} {show.city}</p>
+                <p className="soft">{formatDay(nextDate(show, today))}{datesLeft(show) > 1 ? ` (${datesLeft(show)} รอบ)` : ""}<br />{show.venue} {show.city}</p>
                 <p><strong>เริ่ม {baht(lowestPrice(show))}</strong></p>
               </a></li>
             ))}

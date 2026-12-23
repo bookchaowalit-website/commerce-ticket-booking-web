@@ -32,8 +32,10 @@ export function ShowPage({ show, date, seats, tickets, today, notice, onDate, on
   };
   const less = () => { const last = inZone[inZone.length - 1]; change(seats.filter((s) => s !== last)); };
   const together = (count: number) => {
+    const others = seats.filter((s) => s.zone !== zone.key);
+    if (others.length + count > MAX_SEATS) return setWarning(`เลือกได้สูงสุด ${MAX_SEATS} ใบต่อการจอง`);
     const ids = bestSeats(rows, count);
-    if (ids) change(ids.map((id) => seatIn(zone, id)));
+    if (ids) change([...others, ...ids.map((id) => seatIn(zone, id))]);
     else setWarning(`โซนนี้ไม่มีที่ว่างติดกัน ${count} ที่ ลองโซนอื่น`);
   };
 

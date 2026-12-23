@@ -174,7 +174,7 @@ function isSeat(value: unknown): value is Seat {
 function isTicket(value: unknown): value is Ticket {
   if (typeof value !== "object" || value === null) return false;
   const t = value as Record<string, unknown>;
-  return [t.code, t.show, t.name, t.venue, t.time, t.buyer].every(isText) && isAmount(t.total) &&
+  return isText(t.code) && /^NW-[A-HJ-NP-Z2-9]{6}$/.test(t.code) && [t.show, t.name, t.venue, t.time, t.buyer].every(isText) && isAmount(t.total) &&
     isText(t.date) && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && !Number.isNaN(utc(t.date).getTime()) &&
     Array.isArray(t.seats) && t.seats.every(isSeat);
 }

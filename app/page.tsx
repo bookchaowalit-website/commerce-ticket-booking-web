@@ -52,9 +52,12 @@ export default function Home() {
   if (show && (order.show !== show.id || !show.dates.includes(order.date) || order.date < today)) {
     current = { ...EMPTY, show: show.id, date: nextDate(show, today), notice: order.show === show.id && order.seats.length ? DATE_OVER : "" };
   } else if (show) {
-    // Another tab may have booked some of the picked seats: drop only those.
+    // Another tab may have booked some of the picked seats: drop only those, for good.
     const seats = openSeats(show, order.date, order.seats, tickets);
-    if (seats.length < order.seats.length) current = { ...order, seats, notice: SEATS_GONE };
+    if (seats.length < order.seats.length) {
+      current = { ...order, seats, notice: SEATS_GONE };
+      setOrder(current);
+    }
   }
 
   const isOver = (until: number) => until > 0 && Date.now() >= until;
@@ -91,7 +94,7 @@ export default function Home() {
   let view;
   if (show) {
     view = <ShowPage key={show.id} show={show} date={current.date} seats={current.seats} tickets={tickets} today={today} notice={current.notice}
-      onDate={(date) => setOrder({ ...EMPTY, show: show.id, date })}
+      onDate={(date) => { if (date !== current.date) setOrder({ ...EMPTY, show: show.id, date }); }}
       onSeats={(seats) => setOrder({ ...current, seats, until: seats.length ? current.until : 0, notice: "" })}
       onNext={() => {
         if (isOver(current.until)) return release(HOLD_OVER);
