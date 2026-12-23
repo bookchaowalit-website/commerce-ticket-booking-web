@@ -1,0 +1,154 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Home from "@/app/page";
+import { HOLD_MS, STORAGE_KEY } from "@/lib/concerts";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+let host: HTMLDivElement;
+const $ = <T extends Element = HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
+const all = (selector: string) => [...host.querySelectorAll<HTMLButtonElement>(selector)];
+const button = (text: string) => all("button").find((b) => b.textContent!.includes(text))!;
+const press = (el: Element) => act(() => { el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); });
+const settle = () => act(() => { window.dispatchEvent(new Event("hashchange")); });
+const visit = (hash: string) => { window.location.hash = hash; settle(); };
+const saved = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+const openSeats = () => all(".seat:not(:disabled)");
+const submit = () => act(() => { $("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+function type(selector: string, value: string) {
+  const el = $<HTMLInputElement>(selector);
+  const select = el.tagName === "SELECT";
+  act(() => {
+    const proto = select ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(el, value);
+    el.dispatchEvent(new Event(select ? "change" : "input", { bubbles: true }));
+  });
+}
+function fillContact() {
+  type("#name", "Mina");
+  type("#email", "mina@example.com");
+  type("#tel", "0815550123");
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date("2027-01-10T05:00:00Z") });
+  window.scrollTo = vi.fn() as typeof window.scrollTo;
+  localStorage.setItem(STORAGE_KEY, "[]"); // an explicit empty list makes the store reload for each test
+  window.location.hash = "";
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(<Home />));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+});
+
+describe("listing", () => {
+  it("filters shows and clears the filter from the empty state", () => {
+    expect(all(".shows li")).toHaveLength(6);
+    type("#genre", "แจ๊ส");
+    expect($(".shows").textContent).toContain("แจ๊สในตรอก");
+    expect(all(".shows li")).toHaveLength(1);
+    type("#q", "ไม่มีวงนี้");
+    expect($(".empty").textContent).toContain("ไม่พบงาน");
+    press(button("ล้างตัวกรอง"));
+    expect(all(".shows li")).toHaveLength(6);
+  });
+});
+
+describe("booking", () => {
+  it("goes from seats through checkout to a saved ticket, then cancels it", () => {
+    visit("event-fah-lang-fon");
+    const before = openSeats().length;
+    press(button("2 ที่"));
+    expect($(".order-bar").textContent).toContain("2 ใบ");
+    press(button("ไปชำระเงิน"));
+    settle();
+    expect($(".clock").textContent).toContain("10:00");
+    submit();
+    expect($("#problem").textContent).toBe("กรอกชื่อผู้จอง");
+    expect(document.activeElement).toBe($("#name"));
+    fillContact();
+    press($("[value=card]"));
+    submit();
+    settle();
+    expect($(".success").textContent).toContain("จองสำเร็จ");
+    expect($(".ticket").textContent).toContain("Mina");
+    expect($(".qr path").getAttribute("d")!.length).toBeGreaterThan(100);
+    expect(saved()).toHaveLength(1);
+    expect(localStorage.getItem(STORAGE_KEY)).not.toContain("mina@example.com");
+
+    visit("event-fah-lang-fon");
+    expect(openSeats()).toHaveLength(before - 2);
+    visit("tickets");
+    press(button("ยกเลิกการจอง"));
+    expect(saved()).toHaveLength(1);
+    press(button("กดอีกครั้ง"));
+    expect(saved()).toEqual([]);
+    expect($(".empty").textContent).toContain("ยังไม่มีตั๋ว");
+  });
+
+  it("stops at six tickets and lets a picked seat go again", () => {
+    visit("event-fah-lang-fon");
+    for (let i = 0; i < 7; i++) press(openSeats()[i]);
+    expect($(".warning").textContent).toContain("สูงสุด 6 ใบ");
+    expect(all(".seat[aria-pressed=true]")).toHaveLength(6);
+    press(openSeats()[0]);
+    expect(all(".seat[aria-pressed=true]")).toHaveLength(5);
+    expect($(".warning").textContent).toBe("");
+  });
+
+  it("counts standing tickets and starts over for another date or show", () => {
+    visit("event-jazz-trok");
+    press($("[aria-label='เพิ่มจำนวน']"));
+    press($("[aria-label='เพิ่มจำนวน']"));
+    press($("[aria-label='ลดจำนวน']"));
+    expect($("output").textContent).toBe("1");
+    press(button("โต๊ะนั่งชั้นลอย"));
+    expect(openSeats().length).toBeGreaterThan(0);
+    press(all(".pick button")[1]);
+    expect($(".order-bar").textContent).toContain("ยังไม่ได้เลือกบัตร");
+    press(openSeats()[0]);
+    visit("event-lam-sing");
+    expect($(".order-bar").textContent).toContain("ยังไม่ได้เลือกบัตร");
+  });
+
+  it("releases the seats when the hold runs out", () => {
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    press(button("ไปชำระเงิน"));
+    settle();
+    act(() => { vi.advanceTimersByTime(61_000); });
+    expect($(".clock").textContent).toContain("8:59");
+    act(() => { vi.advanceTimersByTime(HOLD_MS); });
+    settle();
+    expect($(".warning").textContent).toContain("หมดเวลา");
+    expect($(".order-bar").textContent).toContain("ยังไม่ได้เลือกบัตร");
+  });
+
+  it("sends the buyer back when another tab took the seats", () => {
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    const ids = all(".seat[aria-pressed=true]").map((s) => s.getAttribute("aria-label")!.split(" ")[1]);
+    press(button("ไปชำระเงิน"));
+    settle();
+    fillContact();
+    const seats = ids.map((id) => ({ zone: "c", zoneName: "กลาง", price: 2550, id }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([{ code: "NW-OTHER2", show: "fah-lang-fon", name: "x", venue: "x", date: "2027-02-20", time: "19:00", buyer: "x", seats, total: 1 }]));
+    submit();
+    settle();
+    expect(saved()).toHaveLength(1);
+    expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
+  });
+
+  it("shows the listing for a checkout link with nothing picked", () => {
+    visit("checkout");
+    expect(all(".shows li")).toHaveLength(6);
+  });
+});

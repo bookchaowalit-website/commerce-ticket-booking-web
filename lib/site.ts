@@ -1,8 +1,8 @@
 /** Canonical origin for metadata, robots.txt and sitemap.xml (the site's own domain). */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://ticket-booking.bookchaowalit.com").replace(/\/$/, "");
 
-/** Shared 1200x630 social card (public/og.png, made with the `art` CLI card template). */
-export const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "Box Office | Seat map demo" } as const;
+/** Shared 1200x630 social card (public/og.png, a screenshot of the hero). */
+export const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "หน้าเวที จองบัตรคอนเสิร์ต นักร้องบนเวทีกับผู้ชม" } as const;
 
 /** Crawlers cannot fetch an image from a loopback or plain-http origin, so those builds announce no image card. */
 export function isShareableOrigin(url: string): boolean {

@@ -10,23 +10,32 @@ describe("MCP route", () => {
     const res = await rpc({ jsonrpc: "2.0", id: 7, method: "tools/list" });
     const body = await res.json();
     expect(body.id).toBe(7);
-    expect(body.result.tools.map((t: { name: string }) => t.name)).toEqual(["get_seat_map", "get_row"]);
+    expect(body.result.tools.map((t: { name: string }) => t.name)).toEqual(["list_concerts", "get_seat_map"]);
   });
 
-  it("get_seat_map returns the real authored map", async () => {
-    const res = await rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_seat_map" } });
-    const { result } = await res.json();
-    expect(result.seats).toHaveLength(32);
-    expect(result.available).toBe(26);
+  const call = async (name: string, args?: object) =>
+    (await rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).json();
+
+  it("lists the sample concerts", async () => {
+    const { result } = await call("list_concerts");
+    expect(result.concerts).toHaveLength(6);
+    expect(result.concerts[0].zones[0]).toHaveProperty("price");
   });
 
-  it("get_row returns one row and rejects an unknown row", async () => {
-    const ok = await (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_row", arguments: { row: "c" } } })).json();
-    expect(ok.result.row).toBe("C");
-    expect(ok.result.seats).toHaveLength(8);
-    const bad = await (await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_row", arguments: { row: "Q" } } })).json();
-    expect(bad.error.code).toBe(-32602);
-    expect(bad.id).toBe(3);
+  it("answers the seat map of one concert and date", async () => {
+    const { result } = await call("get_seat_map", { concert: "piano-khuen" });
+    expect(result.zones).toHaveLength(5);
+    expect(result.zones[2].openSeats).toHaveLength(result.zones[2].available);
+    expect((await call("get_seat_map", { concert: "piano-khuen", date: result.date })).result).toEqual(result);
+  });
+
+  it("rejects an unknown concert or date", async () => {
+    expect((await call("get_seat_map", { concert: "nope" })).error.code).toBe(-32602);
+    expect((await call("get_seat_map", { concert: "piano-khuen", date: "2020-01-01" })).error.code).toBe(-32602);
+  });
+
+  it("answers initialize", async () => {
+    expect((await (await rpc({ jsonrpc: "2.0", id: 9, method: "initialize" })).json()).result.serverInfo.name).toBe("Ticket Booking");
   });
 
   it("rejects an unknown tool instead of pretending to call it", async () => {

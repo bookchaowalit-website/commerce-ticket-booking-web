@@ -1,126 +1,97 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { AppFoot, AppTop } from "@/components/app-shell";
-import { ROWS, bookingStore, countAvailable, createBooking, seatsInRow, seatsWithBookings, toggleSeat } from "@/lib/ticket-booking";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Checkout } from "@/components/checkout";
+import { Listing } from "@/components/listing";
+import { ShowPage } from "@/components/show-page";
+import { Tickets } from "@/components/tickets";
+import { BASE_DAY, HOLD_MS, bangkokDay, createTicket, nextDate, showsOn, ticketStore, type Contact, type Seat } from "@/lib/concerts";
 
-const stubDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const onHash = (listener: () => void) => {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+};
+const never = () => () => {};
+
+type Order = { show: string; date: string; seats: Seat[]; until: number };
+const EMPTY: Order = { show: "", date: "", seats: [], until: 0 };
 
 export default function Home() {
-  const bookings = useSyncExternalStore(bookingStore.subscribe, bookingStore.getSnapshot, bookingStore.getServerSnapshot);
-  const seats = seatsWithBookings(bookings);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [name, setName] = useState("");
-  const [announcement, setAnnouncement] = useState("");
-  const selected = picked.filter((id) => seats.some((seat) => seat.id === id && !seat.taken));
-  const available = countAvailable(seats);
-  const missing = [!name.trim() ? "enter a name" : "", selected.length === 0 ? "choose at least one open seat" : ""].filter(Boolean);
-  const toggle = (id: string) => setPicked((current) => toggleSeat(current, id));
-  const book = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const booking = createBooking(seats, name, selected);
-    if (!booking) return;
-    bookingStore.update((current) => [booking, ...current]);
-    setAnnouncement(`Reserved ${booking.seats.join(", ")} for ${booking.name}.`);
-    setName("");
-    setPicked([]);
+  // The server renders the listing for BASE_DAY; the visitor's hash and the real day apply after hydration.
+  const hash = useSyncExternalStore(onHash, () => window.location.hash.slice(1), () => "");
+  const today = useSyncExternalStore(never, () => bangkokDay(), () => BASE_DAY);
+  const tickets = useSyncExternalStore(ticketStore.subscribe, ticketStore.getSnapshot, ticketStore.getServerSnapshot);
+  const [order, setOrder] = useState<Order>(EMPTY);
+  const [filter, setFilter] = useState({ q: "", city: "", genre: "" });
+  const [contact, setContact] = useState<Contact>({ name: "", email: "", tel: "" });
+  const [notice, setNotice] = useState("");
+  const [booked, setBooked] = useState("");
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(hash);
+
+  useEffect(() => {
+    if (shown.current === hash) return;
+    shown.current = hash;
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, [hash]);
+
+  const shows = showsOn(today);
+  const show = shows.find((item) => `event-${item.id}` === hash);
+  const ordered = shows.find((item) => item.id === order.show);
+  const go = (to: string) => { window.location.hash = to; };
+
+  // A selection belongs to one show and date: opening another show starts a new one.
+  const current: Order = show && (order.show !== show.id || !show.dates.includes(order.date))
+    ? { ...EMPTY, show: show.id, date: nextDate(show, today) } : order;
+
+  const backToSeats = (text: string) => {
+    setNotice(text);
+    setOrder({ ...order, seats: [], until: 0 });
+    go(`event-${order.show}`);
+  };
+  const pay = () => {
+    const ticket = ordered && createTicket(ordered, order.date, order.seats, contact.name, ticketStore.getSnapshot());
+    if (!ticket) return backToSeats("ที่นั่งที่เลือกเพิ่งถูกจองไป เลือกใหม่ได้เลย");
+    ticketStore.update((saved) => [...saved, ticket]);
+    setOrder(EMPTY);
+    setBooked(ticket.code);
+    go("tickets");
   };
 
+  let view;
+  if (show) {
+    view = <ShowPage key={show.id} show={show} date={current.date} seats={current.seats} tickets={tickets} today={today} notice={notice}
+      onDate={(date) => { setNotice(""); setOrder({ ...EMPTY, show: show.id, date }); }}
+      onSeats={(seats) => { setNotice(""); setOrder({ ...current, seats }); }}
+      onNext={() => { setOrder({ ...current, until: current.until > Date.now() ? current.until : Date.now() + HOLD_MS }); go("checkout"); }} />;
+  } else if (hash === "checkout" && ordered && order.seats.length) {
+    view = <Checkout show={ordered} date={order.date} seats={order.seats} until={order.until} contact={contact} onContact={setContact}
+      onExpire={() => backToSeats("หมดเวลากันที่นั่งแล้ว เลือกใหม่ได้เลย")} onPay={pay} />;
+  } else if (hash === "tickets") {
+    view = <Tickets tickets={tickets} booked={booked}
+      onCancel={(code) => { setBooked(""); ticketStore.update((saved) => saved.filter((ticket) => ticket.code !== code)); }} />;
+  } else {
+    view = <Listing shows={shows} today={today} filter={filter} onFilter={setFilter} />;
+  }
+
   return (
-    <div className="as">
-      <a className="as-skip" href="#main">Skip to content</a>
-      <AppTop name="Box Office" tagline="Seat map demo" />
-
-      <main id="main" className="tb-page">
-        <div className="as-head">
-          <div>
-            <h1>Pick your place.</h1>
-            <p>Choose open seats, leave a name, and keep the booking in this browser. No payment or remote reservation is connected.</p>
-          </div>
-        </div>
-
-        <section className="as-composer tb-map" aria-labelledby="map-title">
-          <div className="tb-map-head">
-            <h2 id="map-title">The simple seat map</h2>
-            <p aria-live="polite" aria-atomic="true">{available} seats open · {selected.length} selected</p>
-          </div>
-          <ul className="tb-legend" aria-label="Legend">
-            <li><span className="tb-key" data-state="open" aria-hidden="true" />Open</li>
-            <li><span className="tb-key" data-state="selected" aria-hidden="true" />Selected</li>
-            <li><span className="tb-key" data-state="taken" aria-hidden="true" />Unavailable (struck through)</li>
-          </ul>
-          {/* Read out too: the row names alone do not say which side faces the stage. */}
-          <p className="tb-stage">Stage<span className="as-sr">, row A is nearest and row D farthest</span></p>
-          <div className="tb-rows">
-            {ROWS.map((row) => (
-              <div className="tb-row" key={row} role="group" aria-label={`Row ${row}`}>
-                <span className="tb-row-label" aria-hidden="true">{row}</span>
-                <div className="tb-seats">
-                  {seatsInRow(seats, row).map((seat) => (
-                    <button
-                      key={seat.id}
-                      type="button"
-                      className="tb-seat"
-                      data-state={seat.taken ? "taken" : selected.includes(seat.id) ? "selected" : "open"}
-                      disabled={seat.taken}
-                      aria-label={seat.taken ? `Seat ${seat.id}, unavailable` : `Seat ${seat.id}`}
-                      aria-pressed={seat.taken ? undefined : selected.includes(seat.id)}
-                      onClick={() => toggle(seat.id)}
-                    >
-                      {seat.id.slice(1)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Phones: a jump bar in the page flow right after the map (never floating, so it cannot cover a seat). */}
-        {selected.length ? (
-          <div className="tb-sticky">
-            <span>{selected.length} {selected.length === 1 ? "seat" : "seats"} selected</span>
-            <a className="as-plain" href="#reserve">Review and reserve</a>
-          </div>
-        ) : null}
-
-        <form id="reserve" className="as-composer tb-form" onSubmit={book} aria-labelledby="reserve-title">
-          <h2 id="reserve-title">Your reservation</h2>
-          <label className="as-field">Name
-            <input value={name} autoComplete="name" onChange={(event) => setName(event.target.value)} placeholder="Your name" aria-describedby="reserve-help" />
-          </label>
-          <p className="tb-seats-chosen"><span>Seats</span><strong>{selected.length ? selected.join(" · ") : "None yet — choose on the map"}</strong></p>
-          <div className="as-composer-foot">
-            <p id="reserve-help" className="tb-help" aria-live="polite">{missing.length ? `To reserve, ${missing.join(" and ")}.` : "Ready to reserve."}</p>
-            <button className="as-button" type="submit" disabled={missing.length > 0}>Reserve {selected.length > 1 ? `${selected.length} seats` : "seat"}</button>
-          </div>
-        </form>
-
-
-        <section className="tb-history" aria-labelledby="history-title">
-          <h2 id="history-title" className="tb-title">Bookings in this browser</h2>
-          {bookings.length ? (
-            <ul className="as-list">
-              {bookings.slice(0, 4).map((booking) => (
-                <li className="as-row" key={`${booking.at}-${booking.name}`}>
-                  <div>
-                    <h3>{booking.name}</h3>
-                    <p>Seats {booking.seats.join(", ")}</p>
-                  </div>
-                  <span className="tb-stub-date"><time dateTime={new Date(booking.at).toISOString()}>{stubDate.format(booking.at)}</time></span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="as-list as-empty"><strong>No bookings yet</strong>Choose seats and reserve them; the stub shows up here.</div>
-          )}
-        </section>
-
-        <p className="as-note">A seat-map interaction demo. Bookings stay in this browser: nothing is paid, and no booking is sent or held anywhere else.</p>
-      </main>
-
-      <p className="as-sr" role="status" aria-live="polite">{announcement}</p>
-      <AppFoot source="https://github.com/bookchaowalit-website/commerce-ticket-booking-web" />
-    </div>
+    <>
+      <a className="skip" href="#main" onClick={(event) => { event.preventDefault(); main.current?.focus(); }}>ข้ามไปเนื้อหา</a>
+      <header className="top-bar"><div className="wrap">
+        <a className="logo" href="#home">หน้าเวที</a>
+        <a className="button my-tickets" href="#tickets" onClick={() => setBooked("")}>ตั๋วของฉัน</a>
+      </div></header>
+      <main id="main" ref={main} tabIndex={-1}>{view}</main>
+      <footer className="foot"><div className="wrap">
+        <p>เว็บตัวอย่าง ศิลปิน สถานที่ และราคาเป็นข้อมูลสมมติ ไม่มีการเก็บเงินจริง ตั๋วเก็บไว้ในเบราว์เซอร์นี้เท่านั้น</p>
+        <nav aria-label="ลิงก์ของเว็บไซต์">
+          <a href="https://bookchaowalit.com/">Bookchaowalit</a>
+          <a href="https://github.com/bookchaowalit-website/commerce-ticket-booking-web">Source</a>
+          <a href="https://bookchaowalit.com/privacy">Privacy</a>
+          <a href="https://monitor.bookchaowalit.com/">Status</a>
+        </nav>
+      </div></footer>
+    </>
   );
 }
