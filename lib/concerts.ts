@@ -40,7 +40,8 @@ export const BASE_DAY = "2027-01-01";
 
 /** Today's calendar date in Thailand, as YYYY-MM-DD. */
 export function bangkokDay(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  return ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)!.value).join("-");
 }
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -136,21 +137,28 @@ export function ticketCode(bytes: Uint8Array = crypto.getRandomValues(new Uint8A
   return `NW-${[...bytes].map((n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("")}`;
 }
 
-/** A ticket for open seats only. Seats are checked against the saved tickets, so another tab cannot double-book. */
+/** The picked seats that can still be booked, in the order they were picked. */
+export function openSeats(show: Show, date: string, seats: Seat[], tickets: Ticket[]): Seat[] {
+  const byZone = new Map(show.zones.map((z) => [z.key as string, {
+    standing: z.cols ? 0 : seatsLeft(show, date, z, tickets),
+    ids: new Set(seatRows(show, date, z, tickets).flatMap((r) => r.seats).filter((s) => !s.taken).map((s) => s.id)),
+  }]));
+  return seats.filter((seat) => {
+    const left = byZone.get(seat.zone);
+    return Boolean(left) && (left!.ids.has(seat.id) || left!.standing-- > 0);
+  });
+}
+
+/** Runs one booking step at a time across tabs, so checking the seats and saving the ticket cannot interleave. */
+export function inTurn(work: () => void) {
+  if (navigator.locks) void navigator.locks.request(STORAGE_KEY, work);
+  else work();
+}
+
+/** A ticket for open seats only, checked against the saved tickets. Call it and save inside `inTurn`. */
 export function createTicket(show: Show, date: string, seats: Seat[], buyer: string, tickets: Ticket[], code: string = ticketCode()): Ticket | null {
   if (!buyer.trim() || !seats.length || seats.length > MAX_SEATS || !show.dates.includes(date)) return null;
-  const zones = new Set(seats.map((s) => s.zone));
-  for (const key of zones) {
-    const z = show.zones.find((item) => item.key === key);
-    if (!z) return null;
-    const wanted = seats.filter((s) => s.zone === key);
-    if (!z.cols) {
-      if (wanted.length > seatsLeft(show, date, z, tickets)) return null;
-      continue;
-    }
-    const open = new Set(seatRows(show, date, z, tickets).flatMap((r) => r.seats).filter((s) => !s.taken).map((s) => s.id));
-    if (!wanted.every((s) => open.has(s.id))) return null;
-  }
+  if (openSeats(show, date, seats, tickets).length < seats.length) return null;
   return { code, show: show.id, name: show.name, venue: `${show.venue} ${show.city}`, date, time: show.time, buyer: buyer.trim(), seats: [...seats], total: orderTotal(seats) };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { FEE, baht, contactProblem, formatDay, orderTotal, seatLabel, type Contact, type Seat, type Show } from "@/lib/concerts";
 
 const METHODS = [["qr", "พร้อมเพย์"], ["card", "บัตรเครดิตหรือเดบิต"], ["shop", "จ่ายที่เคาน์เตอร์ร้านสะดวกซื้อ"]] as const;
@@ -10,16 +10,15 @@ const FIELDS = [
 
 type Props = {
   show: Show; date: string; seats: Seat[]; until: number; contact: Contact;
-  onContact: (contact: Contact) => void; onExpire: () => void; onPay: () => void;
+  onContact: (contact: Contact) => void; onPay: () => void;
 };
 
-export function Checkout({ show, date, seats, until, contact, onContact, onExpire, onPay }: Props) {
+export function Checkout({ show, date, seats, until, contact, onContact, onPay }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [method, setMethod] = useState<string>("qr");
   const [problem, setProblem] = useState<ReturnType<typeof contactProblem>>(null);
-  const tick = useEffectEvent(() => { if (Date.now() >= until) onExpire(); else setNow(Date.now()); });
   useEffect(() => {
-    const timer = setInterval(() => tick(), 1000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -30,7 +29,6 @@ export function Checkout({ show, date, seats, until, contact, onContact, onExpir
     const found = contactProblem(contact);
     setProblem(found);
     if (found) return event.currentTarget.querySelector<HTMLInputElement>(`#${found.field}`)?.focus();
-    if (Date.now() >= until) return onExpire();
     onPay();
   };
 

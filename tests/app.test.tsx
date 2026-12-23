@@ -147,6 +147,87 @@ describe("booking", () => {
     expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
   });
 
+  const other = (ids: string[], date = "2027-02-20") => localStorage.setItem(STORAGE_KEY, JSON.stringify([{
+    code: "NW-OTHER2", show: "fah-lang-fon", name: "x", venue: "x", date, time: "19:00", buyer: "x", total: 1,
+    seats: ids.map((id) => ({ zone: "c", zoneName: "กลาง", price: 2550, id })),
+  }]));
+  const pickedIds = () => all(".seat[aria-pressed=true]").map((s) => s.getAttribute("aria-label")!.split(" ")[1]);
+
+  it("checks the seats again once it is this tab's turn, and ignores a second press meanwhile", () => {
+    const waiting: (() => void)[] = [];
+    Object.defineProperty(navigator, "locks", { configurable: true, value: { request: (_: string, work: () => void) => { waiting.push(work); } } });
+    try {
+      visit("event-fah-lang-fon");
+      press(button("2 ที่"));
+      const ids = pickedIds();
+      press(button("ไปชำระเงิน"));
+      settle();
+      fillContact();
+      submit();
+      submit();
+      expect(waiting).toHaveLength(1);
+      other(ids);
+      act(() => waiting[0]());
+      settle();
+      expect(saved().map((t: { code: string }) => t.code)).toEqual(["NW-OTHER2"]);
+      expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
+    } finally {
+      Reflect.deleteProperty(navigator, "locks");
+    }
+  });
+
+  it("drops only the seat another tab booked", () => {
+    visit("event-fah-lang-fon");
+    press(button("3 ที่"));
+    const ids = pickedIds();
+    other([ids[0]]);
+    act(() => { window.dispatchEvent(new Event("storage")); });
+    expect(pickedIds()).toEqual(ids.slice(1));
+    expect($(".order-bar").textContent).toContain("2 ใบ");
+    expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
+  });
+
+  it("keeps the hold running after going back to the seats", () => {
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    press(button("ไปชำระเงิน"));
+    settle();
+    visit("event-fah-lang-fon");
+    expect(pickedIds()).toHaveLength(2);
+    // A sleeping computer: the clock moved on, but no timer has run yet.
+    vi.setSystemTime(Date.now() + HOLD_MS);
+    press(button("ไปชำระเงิน"));
+    settle();
+    expect(window.location.hash).toBe("#event-fah-lang-fon");
+    expect(pickedIds()).toEqual([]);
+    expect($(".warning").textContent).toContain("หมดเวลา");
+  });
+
+  it("does not sell a date that passed while the page was open", () => {
+    vi.setSystemTime(new Date("2027-02-20T16:55:00Z")); // 23:55 in Thailand
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    press(button("ไปชำระเงิน"));
+    settle();
+    fillContact();
+    vi.setSystemTime(new Date("2027-02-20T17:01:00Z"));
+    submit();
+    settle();
+    expect(saved()).toEqual([]);
+    expect($(".warning").textContent).toContain("ผ่านไปแล้ว");
+    expect($(".pick [aria-pressed=true]").textContent).toContain("21");
+  });
+
+  it("moves to the next date at midnight on the show page", () => {
+    vi.setSystemTime(new Date("2027-02-20T16:59:30Z"));
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect($(".pick [aria-pressed=true]").textContent).toContain("21");
+    expect($(".order-bar").textContent).toContain("ผ่านไปแล้ว");
+    expect(pickedIds()).toEqual([]);
+  });
+
   it("shows the listing for a checkout link with nothing picked", () => {
     visit("checkout");
     expect(all(".shows li")).toHaveLength(6);
