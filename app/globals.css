@@ -75,7 +75,7 @@ select{appearance:none;padding-right:34px;background:linear-gradient(45deg,trans
 .quantity{display:flex;align-items:center;gap:16px;margin-block:20px}
 .quantity button{width:52px;height:52px;padding:0;font-size:24px;background:var(--sky)}
 .quantity output{min-width:48px;text-align:center;font:700 34px var(--font-title),sans-serif}
-.order-bar{position:sticky;bottom:0;background:var(--ink);color:var(--bg);padding-block:12px}
+.order-bar{position:sticky;bottom:0;z-index:2;background:var(--ink);color:var(--bg);padding-block:12px}
 .order-bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .order-bar strong{font-size:20px}
 .order-bar p{font-size:15px;line-height:1.45}

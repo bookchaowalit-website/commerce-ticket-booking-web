@@ -164,7 +164,7 @@ describe("booking", () => {
 
   it("checks the seats again once it is this tab's turn, and ignores a second press meanwhile", () => {
     const waiting: (() => void)[] = [];
-    Object.defineProperty(navigator, "locks", { configurable: true, value: { request: (_: string, work: () => void) => { waiting.push(work); } } });
+    Object.defineProperty(navigator, "locks", { configurable: true, value: { request: (_: string, work: () => void) => { waiting.push(work); return new Promise(() => {}); } } });
     try {
       visit("event-fah-lang-fon");
       press(button("2 ที่"));
@@ -187,7 +187,7 @@ describe("booking", () => {
 
   it("drops a payment still waiting for its turn when the buyer goes back", () => {
     const waiting: (() => void)[] = [];
-    Object.defineProperty(navigator, "locks", { configurable: true, value: { request: (_: string, work: () => void) => { waiting.push(work); } } });
+    Object.defineProperty(navigator, "locks", { configurable: true, value: { request: (_: string, work: () => void) => { waiting.push(work); return new Promise(() => {}); } } });
     try {
       visit("event-fah-lang-fon");
       press(button("2 ที่"));
@@ -225,6 +225,27 @@ describe("booking", () => {
     other([pickedIds()[0]]);
     act(() => { window.dispatchEvent(new Event("storage")); });
     expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
+    press(button("4 ที่"));
+    press(button("ฝั่งซ้าย"));
+    press(button("3 ที่"));
+    expect($(".warning").textContent).toContain("สูงสุด 6 ใบ");
+  });
+
+  it("still books when the browser refuses the lock", async () => {
+    Object.defineProperty(navigator, "locks", { configurable: true, value: { request: () => Promise.reject(new Error("refused")) } });
+    try {
+      visit("event-fah-lang-fon");
+      press(button("2 ที่"));
+      press(button("ไปชำระเงิน"));
+      settle();
+      fillContact();
+      await act(async () => { $("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+      settle();
+      expect(saved()).toHaveLength(1);
+      expect($(".success").textContent).toContain("จองสำเร็จ");
+    } finally {
+      Reflect.deleteProperty(navigator, "locks");
+    }
   });
 
   it("does not bring a dropped seat back when the other tab cancels", () => {

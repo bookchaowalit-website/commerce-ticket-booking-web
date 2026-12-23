@@ -10,9 +10,9 @@ type Props = {
 export function ShowPage({ show, date, seats, tickets, now, notice, onDate, onSeats, onNext }: Props) {
   const [zoneKey, setZoneKey] = useState((show.zones.find((z) => z.key === "c") ?? show.zones[0]).key);
   const [warning, setWarning] = useState("");
-  const [lastNotice, setLastNotice] = useState(notice);
-  if (notice !== lastNotice) { // a new notice is newer than the warning on screen
-    setLastNotice(notice);
+  const [seen, setSeen] = useState({ notice, tickets });
+  if (notice !== seen.notice || tickets !== seen.tickets) { // this news is newer than the warning on screen
+    setSeen({ notice, tickets });
     setWarning("");
   }
   const picker = useRef<HTMLElement>(null);
