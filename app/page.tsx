@@ -56,7 +56,7 @@ export default function Home() {
     // Another tab may have booked some of the picked seats: drop only those, for good.
     const seats = openSeats(show, order.date, order.seats, tickets);
     if (seats.length < order.seats.length) {
-      current = { ...order, seats, notice: SEATS_GONE };
+      current = { ...order, seats, until: seats.length ? order.until : 0, notice: SEATS_GONE };
       setOrder(current);
     }
   }
@@ -69,7 +69,10 @@ export default function Home() {
     if (window.location.hash === "#checkout") go(`event-${order.show}`);
   };
   // The hold runs on every view, so leaving the checkout does not stop it.
-  const checkHold = useEffectEvent(() => { if (isOver(order.until)) release(HOLD_OVER); });
+  const checkHold = useEffectEvent(() => {
+    if (isOver(order.until)) release(HOLD_OVER);
+    else if (ordered && !isOpen(ordered, order.date, bangkokNow())) release(DATE_OVER);
+  });
   useEffect(() => {
     if (!order.until) return;
     const timer = setInterval(() => checkHold(), 1000);

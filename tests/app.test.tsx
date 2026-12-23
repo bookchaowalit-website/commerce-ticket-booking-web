@@ -284,6 +284,33 @@ describe("booking", () => {
     expect(pickedIds()).toEqual([]);
   });
 
+  it("leaves the checkout as soon as the show starts", () => {
+    vi.setSystemTime(new Date("2027-02-20T11:59:30Z"));
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    press(button("ไปชำระเงิน"));
+    settle();
+    act(() => { vi.advanceTimersByTime(31_000); });
+    settle();
+    expect(window.location.hash).toBe("#event-fah-lang-fon");
+    expect($(".warning").textContent).toContain("ผ่านไปแล้ว");
+  });
+
+  it("starts a new hold after every held seat was booked elsewhere", () => {
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    const ids = pickedIds();
+    press(button("ไปชำระเงิน"));
+    settle();
+    act(() => { vi.advanceTimersByTime(HOLD_MS - 5000); });
+    other(ids);
+    visit("event-fah-lang-fon");
+    expect(pickedIds()).toEqual([]);
+    press(button("2 ที่"));
+    act(() => { vi.advanceTimersByTime(10_000); });
+    expect(pickedIds()).toHaveLength(2);
+  });
+
   it("does not open the checkout without a hold", () => {
     visit("event-fah-lang-fon");
     press(button("2 ที่"));

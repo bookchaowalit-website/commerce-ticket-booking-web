@@ -156,7 +156,8 @@ export function openSeats(show: Show, date: string, seats: Seat[], tickets: Tick
   });
 }
 
-/** Runs one booking step at a time across tabs, so checking the seats and saving the ticket cannot interleave. */
+/** Runs one booking step at a time across tabs, so checking the seats and saving the ticket cannot interleave.
+ *  Without Web Locks (plain HTTP, very old browsers) the step runs at once: good enough for a demo that sells nothing. */
 export function inTurn(work: () => void) {
   if (navigator.locks) void navigator.locks.request(STORAGE_KEY, work);
   else work();

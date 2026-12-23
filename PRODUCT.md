@@ -17,7 +17,7 @@ A portfolio visitor who wants to try a full booking flow.
 3. Booking for a date closes when the show starts (Thai time). A ten-minute hold in the page that starts at checkout and keeps running if you go back; when it runs out the seats are released.
 4. A simulated payment (no card number is asked for, nothing is charged). Name, email and phone are checked for shape; only the name is saved, on the ticket.
 5. Tickets with a scannable QR of the ticket code, and cancelling a ticket (press twice).
-6. Seats booked in this browser stay unavailable after a reload and in other tabs; bookings from several tabs are saved one at a time (Web Locks). Saved values of the wrong shape are ignored.
+6. Seats booked in this browser stay unavailable after a reload and in other tabs; bookings from several tabs are saved one at a time (Web Locks; without them, two tabs paying at the same instant can both succeed). Saved values of the wrong shape are ignored.
 7. `/api/mcp` answers JSON-RPC with `list_concerts` and `get_seat_map` over the sample shows only (the server never sees visitor tickets); unknown tools and methods get JSON-RPC errors.
 8. Front-end and server errors go to Sentry (errors only, personal data stripped) when `NEXT_PUBLIC_SENTRY_DSN` is set.
 
