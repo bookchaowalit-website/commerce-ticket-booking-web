@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { Poster } from "@/components/art";
-import { MAX_SEATS, baht, bestSeats, formatDay, orderTotal, seatIn, seatLabel, seatRows, seatsLeft, type Seat, type Show, type Ticket } from "@/lib/concerts";
+import { AISLE, MAX_SEATS, baht, bestSeats, formatDay, isOpen, orderTotal, seatIn, seatLabel, seatRows, seatsLeft, type Seat, type Show, type Ticket } from "@/lib/concerts";
 
 type Props = {
-  show: Show; date: string; seats: Seat[]; tickets: Ticket[]; today: string; notice: string;
+  show: Show; date: string; seats: Seat[]; tickets: Ticket[]; now: string; notice: string;
   onDate: (date: string) => void; onSeats: (seats: Seat[]) => void; onNext: () => void;
 };
 
-export function ShowPage({ show, date, seats, tickets, today, notice, onDate, onSeats, onNext }: Props) {
+export function ShowPage({ show, date, seats, tickets, now, notice, onDate, onSeats, onNext }: Props) {
   const [zoneKey, setZoneKey] = useState((show.zones.find((z) => z.key === "c") ?? show.zones[0]).key);
   const [warning, setWarning] = useState("");
   const picker = useRef<HTMLElement>(null);
@@ -54,7 +54,7 @@ export function ShowPage({ show, date, seats, tickets, today, notice, onDate, on
         <p className="about">{show.about}</p>
         <h2>เลือกรอบ</h2>
         <div className="pick">
-          {show.dates.map((day) => <button key={day} type="button" aria-pressed={day === date} disabled={day < today} onClick={() => { setWarning(""); onDate(day); }}>{formatDay(day)}</button>)}
+          {show.dates.map((day) => <button key={day} type="button" aria-pressed={day === date} disabled={!isOpen(show, day, now)} onClick={() => { setWarning(""); onDate(day); }}>{formatDay(day)}</button>)}
         </div>
         <div className="book">
           <section aria-labelledby="zones-title">
@@ -79,8 +79,8 @@ export function ShowPage({ show, date, seats, tickets, today, notice, onDate, on
                   {rows.map(({ row, seats: line }) => (
                     <div key={row} role="group" aria-label={`แถว ${row}`}>
                       <span aria-hidden="true">{row}</span>
-                      {line.map((seat) => (
-                        <button key={seat.id} type="button" className="seat" disabled={seat.taken} onClick={() => toggle(seat.id)}
+                      {line.map((seat, i) => (
+                        <button key={seat.id} type="button" className="seat" data-aisle={i === AISLE || undefined} disabled={seat.taken} onClick={() => toggle(seat.id)}
                           aria-label={seat.taken ? `ที่นั่ง ${seat.id} ไม่ว่าง` : `ที่นั่ง ${seat.id}`}
                           aria-pressed={seat.taken ? undefined : inZone.some((s) => s.id === seat.id)}>{seat.taken ? "×" : seat.id.slice(1)}</button>
                       ))}

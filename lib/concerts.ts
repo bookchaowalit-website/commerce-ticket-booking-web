@@ -38,10 +38,11 @@ const SHOWS: Show[] = [
 /** The day the server render assumes; browsers switch to the real day after hydration. */
 export const BASE_DAY = "2027-01-01";
 
-/** Today's calendar date in Thailand, as YYYY-MM-DD. */
-export function bangkokDay(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
-  return ["year", "month", "day"].map((type) => parts.find((part) => part.type === type)!.value).join("-");
+/** The date and time in Thailand, as YYYY-MM-DDTHH:MM. */
+export function bangkokNow(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const get = (type: string) => parts.find((part) => part.type === type)!.value;
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -53,16 +54,19 @@ export function formatDay(day: string, short = false): string {
 
 export const baht = (amount: number) => `${amount.toLocaleString("th-TH")} บาท`;
 
+/** Booking for a date closes when the show starts. `now` is a Thai date, with or without the time. */
+export const isOpen = (show: Show, day: string, now: string) => `${day}T${show.time}` > now;
+
 /** The demo never runs out of shows: a finished run comes back 26 weeks later, on the same weekdays. Soonest first. */
-export function showsOn(today: string): Show[] {
+export function showsOn(now: string): Show[] {
   return SHOWS.map((show) => {
     let dates = show.dates;
-    while (dates[dates.length - 1] < today) dates = dates.map((day) => addDays(day, 182));
+    while (!isOpen(show, dates[dates.length - 1], now)) dates = dates.map((day) => addDays(day, 182));
     return { ...show, dates };
-  }).sort((a, b) => nextDate(a, today).localeCompare(nextDate(b, today)));
+  }).sort((a, b) => nextDate(a, now).localeCompare(nextDate(b, now)));
 }
 
-export const nextDate = (show: Show, today: string) => show.dates.find((day) => day >= today) ?? show.dates[show.dates.length - 1];
+export const nextDate = (show: Show, now: string) => show.dates.find((day) => isOpen(show, day, now)) ?? show.dates[show.dates.length - 1];
 export const lowestPrice = (show: Show) => Math.min(...show.zones.map((z) => z.price));
 export const options = (shows: Show[], key: "city" | "genre") => [...new Set(shows.map((show) => show[key]))];
 
@@ -106,13 +110,16 @@ export function seatsLeft(show: Show, date: string, z: Zone, tickets: Ticket[] =
   return Math.max(0, open - bookedSeats(tickets, show.id, date, z.key).length);
 }
 
-/** The best run of neighbouring open seats: near the stage, then near the middle. */
+/** Seats in front of the aisle in every row; the seat map draws its gap here too. */
+export const AISLE = 7;
+
+/** The best run of neighbouring open seats on one side of the aisle: near the stage, then near the middle. */
 export function bestSeats(rows: { seats: SeatState[] }[], count: number): string[] | null {
   let best: { cost: number; ids: string[] } | null = null;
   rows.forEach(({ seats }, r) => {
     for (let c = 0; c + count <= seats.length; c++) {
       const run = seats.slice(c, c + count);
-      if (run.some((s) => s.taken)) continue;
+      if ((c < AISLE && c + count > AISLE) || run.some((s) => s.taken)) continue;
       const cost = r * 1.5 + Math.abs(c + (count - 1) / 2 - (seats.length - 1) / 2);
       if (!best || cost < best.cost) best = { cost, ids: run.map((s) => s.id) };
     }

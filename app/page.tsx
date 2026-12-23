@@ -5,7 +5,7 @@ import { Checkout } from "@/components/checkout";
 import { Listing } from "@/components/listing";
 import { ShowPage } from "@/components/show-page";
 import { Tickets } from "@/components/tickets";
-import { BASE_DAY, HOLD_MS, bangkokDay, createTicket, inTurn, nextDate, openSeats, showsOn, ticketStore, type Contact, type Seat } from "@/lib/concerts";
+import { BASE_DAY, HOLD_MS, bangkokNow, createTicket, inTurn, isOpen, nextDate, openSeats, showsOn, ticketStore, type Contact, type Seat } from "@/lib/concerts";
 
 const onHash = (listener: () => void) => {
   window.addEventListener("hashchange", listener);
@@ -23,9 +23,9 @@ const DATE_OVER = "รอบที่เลือกผ่านไปแล้�
 const SEATS_GONE = "ที่นั่งบางส่วนที่เลือกเพิ่งถูกจองไป เอาออกให้แล้ว";
 
 export default function Home() {
-  // The server renders the listing for BASE_DAY; the visitor's hash and the real day apply after hydration.
+  // The server renders the listing for BASE_DAY; the visitor's hash and the real time apply after hydration.
   const hash = useSyncExternalStore(onHash, () => window.location.hash.slice(1), () => "");
-  const today = useSyncExternalStore(everyMinute, () => bangkokDay(), () => BASE_DAY);
+  const now = useSyncExternalStore(everyMinute, () => bangkokNow(), () => BASE_DAY);
   const tickets = useSyncExternalStore(ticketStore.subscribe, ticketStore.getSnapshot, ticketStore.getServerSnapshot);
   const [order, setOrder] = useState<Order>(EMPTY);
   const [filter, setFilter] = useState({ q: "", city: "", genre: "" });
@@ -43,15 +43,15 @@ export default function Home() {
     main.current?.focus({ preventScroll: true });
   }, [hash]);
 
-  const shows = showsOn(today);
+  const shows = showsOn(now);
   const show = shows.find((item) => `event-${item.id}` === hash);
   const ordered = shows.find((item) => item.id === order.show);
   const go = (to: string) => { window.location.hash = to; };
 
   // A selection belongs to one show and a date that is still open: anything else starts a new one.
   let current = order;
-  if (show && (order.show !== show.id || !show.dates.includes(order.date) || order.date < today)) {
-    current = { ...EMPTY, show: show.id, date: nextDate(show, today), notice: order.show === show.id && order.seats.length ? DATE_OVER : "" };
+  if (show && (order.show !== show.id || !show.dates.includes(order.date) || !isOpen(show, order.date, now))) {
+    current = { ...EMPTY, show: show.id, date: nextDate(show, now), notice: order.show === show.id && order.seats.length ? DATE_OVER : "" };
   } else if (show) {
     // Another tab may have booked some of the picked seats: drop only those, for good.
     const seats = openSeats(show, order.date, order.seats, tickets);
@@ -63,9 +63,9 @@ export default function Home() {
 
   const isOver = (until: number) => until > 0 && Date.now() >= until;
   const release = (notice: string) => {
-    const day = bangkokDay();
-    const again = showsOn(day).find((item) => item.id === order.show);
-    if (again) setOrder({ ...EMPTY, show: again.id, date: order.date >= day ? order.date : nextDate(again, day), notice });
+    const time = bangkokNow();
+    const again = showsOn(time).find((item) => item.id === order.show);
+    if (again) setOrder({ ...EMPTY, show: again.id, date: isOpen(again, order.date, time) ? order.date : nextDate(again, time), notice });
     if (window.location.hash === "#checkout") go(`event-${order.show}`);
   };
   // The hold runs on every view, so leaving the checkout does not stop it.
@@ -84,7 +84,7 @@ export default function Home() {
       if (paying.current !== attempt || window.location.hash !== "#checkout") return;
       paying.current = null;
       if (isOver(order.until)) return release(HOLD_OVER);
-      if (order.date < bangkokDay()) return release(DATE_OVER);
+      if (ordered && !isOpen(ordered, order.date, bangkokNow())) return release(DATE_OVER);
       const ticket = ordered && createTicket(ordered, order.date, order.seats, contact.name, ticketStore.getSnapshot());
       if (!ticket) return go(`event-${order.show}`); // the show page drops the seats that are gone and says so
       ticketStore.update((saved) => [...saved, ticket]);
@@ -96,7 +96,7 @@ export default function Home() {
 
   let view;
   if (show) {
-    view = <ShowPage key={show.id} show={show} date={current.date} seats={current.seats} tickets={tickets} today={today} notice={current.notice}
+    view = <ShowPage key={show.id} show={show} date={current.date} seats={current.seats} tickets={tickets} now={now} notice={current.notice}
       onDate={(date) => { if (date !== current.date) setOrder({ ...EMPTY, show: show.id, date }); }}
       onSeats={(seats) => setOrder({ ...current, seats, until: seats.length ? current.until : 0, notice: "" })}
       onNext={() => {
@@ -110,7 +110,7 @@ export default function Home() {
     view = <Tickets tickets={tickets} booked={booked}
       onCancel={(code) => { setBooked(""); inTurn(() => ticketStore.update((saved) => saved.filter((ticket) => ticket.code !== code))); }} />;
   } else {
-    view = <Listing shows={shows} today={today} filter={filter} onFilter={setFilter} />;
+    view = <Listing shows={shows} now={now} filter={filter} onFilter={setFilter} />;
   }
 
   return (

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { bangkokDay, nextDate, seatRows, seatsLeft, showsOn } from "@/lib/concerts";
+import { bangkokNow, isOpen, nextDate, seatRows, seatsLeft, showsOn } from "@/lib/concerts";
 
 // Stateless JSON-RPC MCP endpoint over the sample shows. Tickets live only in each visitor's browser, so no tool can
 // book and no tool reports anyone's tickets.
@@ -22,15 +22,15 @@ class RpcError extends Error {
 }
 
 function callTool(name: string | undefined, args: Record<string, unknown> = {}) {
-  const today = bangkokDay();
-  const shows = showsOn(today).map((show) => ({ ...show, dates: show.dates.filter((day) => day >= today) }));
+  const now = bangkokNow();
+  const shows = showsOn(now).map((show) => ({ ...show, dates: show.dates.filter((day) => isOpen(show, day, now)) }));
   switch (name) {
     case "list_concerts":
       return { concerts: shows.map(({ id, name, genre, city, venue, dates, time, zones }) => ({ id, name, genre, city, venue, dates, time, zones: zones.map((z) => ({ name: z.name, price: z.price })) })) };
     case "get_seat_map": {
       const show = shows.find((item) => item.id === args.concert);
       if (!show) throw new RpcError(-32602, `No concert ${String(args.concert)}`);
-      const date = args.date === undefined ? nextDate(show, today) : String(args.date);
+      const date = args.date === undefined ? nextDate(show, now) : String(args.date);
       if (!show.dates.includes(date)) throw new RpcError(-32602, `No date ${date}`);
       return {
         concert: show.id, date,

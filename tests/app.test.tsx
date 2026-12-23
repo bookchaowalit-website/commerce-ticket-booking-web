@@ -259,14 +259,14 @@ describe("booking", () => {
     expect($(".warning").textContent).toContain("หมดเวลา");
   });
 
-  it("does not sell a date that passed while the page was open", () => {
-    vi.setSystemTime(new Date("2027-02-20T16:55:00Z")); // 23:55 in Thailand
+  it("does not sell a show that started while the page was open", () => {
+    vi.setSystemTime(new Date("2027-02-20T11:55:00Z")); // 18:55 in Thailand
     visit("event-fah-lang-fon");
     press(button("2 ที่"));
     press(button("ไปชำระเงิน"));
     settle();
     fillContact();
-    vi.setSystemTime(new Date("2027-02-20T17:01:00Z"));
+    vi.setSystemTime(new Date("2027-02-20T12:01:00Z"));
     submit();
     settle();
     expect(saved()).toEqual([]);
@@ -274,8 +274,8 @@ describe("booking", () => {
     expect($(".pick [aria-pressed=true]").textContent).toContain("21");
   });
 
-  it("moves to the next date at midnight on the show page", () => {
-    vi.setSystemTime(new Date("2027-02-20T16:59:30Z"));
+  it("moves to the next date when the show starts", () => {
+    vi.setSystemTime(new Date("2027-02-20T11:59:30Z"));
     visit("event-fah-lang-fon");
     press(button("2 ที่"));
     act(() => { vi.advanceTimersByTime(60_000); });

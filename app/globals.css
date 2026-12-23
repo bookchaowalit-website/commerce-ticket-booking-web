@@ -69,7 +69,7 @@ select{appearance:none;padding-right:34px;background:linear-gradient(45deg,trans
 .seats>div{display:flex;gap:3px;width:max-content;margin-bottom:3px;align-items:center}
 .seats span{flex:none;width:20px;font-size:14px;color:var(--soft)}
 .seat{flex:none;width:44px;height:44px;padding:0;font-size:14px;border-radius:9px 9px 5px 5px;background:var(--sky)}
-.seat:nth-child(7n+9){margin-inline-start:12px}
+.seat[data-aisle]{margin-inline-start:12px}
 .seat:disabled{opacity:1;background:none;border:2px solid var(--line);color:var(--soft)}
 .seat[aria-pressed=true]{background:var(--picked);color:var(--on-picked);font-weight:600}
 .quantity{display:flex;align-items:center;gap:16px;margin-block:20px}

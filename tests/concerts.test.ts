@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FEE, MAX_SEATS, bangkokDay, bestSeats, contactProblem, createTicket, formatDay, lowestPrice, nextDate, orderTotal,
+  FEE, MAX_SEATS, bangkokNow, bestSeats, contactProblem, createTicket, formatDay, lowestPrice, nextDate, orderTotal,
   parseTickets, searchShows, seatIn, seatLabel, seatRows, seatsLeft, showsOn, ticketCode, type Show,
 } from "@/lib/concerts";
 
@@ -34,8 +34,16 @@ describe("shows", () => {
     expect(nextDate(jazz, "2027-01-16")).toBe("2027-01-16");
   });
 
-  it("uses the calendar day in Thailand", () => {
-    expect(bangkokDay(new Date("2027-01-14T18:00:00Z"))).toBe("2027-01-15");
+  it("closes a date when its show starts", () => {
+    expect(nextDate(show, "2027-02-20T18:59")).toBe("2027-02-20");
+    expect(nextDate(show, "2027-02-20T19:00")).toBe("2027-02-21");
+    const piano = (now: string) => showsOn(now).find((s) => s.id === "piano-khuen")!.dates;
+    expect(piano("2027-02-06T19:29")).toEqual(["2027-02-06"]);
+    expect(piano("2027-02-06T23:55")).toEqual(["2027-08-07"]);
+  });
+
+  it("uses the time in Thailand", () => {
+    expect(bangkokNow(new Date("2027-01-14T17:05:00Z"))).toBe("2027-01-15T00:05");
     expect(formatDay("2027-01-15")).toContain("2570");
     expect(formatDay("2027-01-15", true)).not.toContain("2570");
   });
@@ -68,6 +76,7 @@ describe("seats", () => {
     expect(bestSeats([row("....xxxx"), row("x......x")], 2)).toEqual(["3", "4"]);
     expect(bestSeats([row("..xx...."), row("........")], 2)).toEqual(["5", "6"]);
     expect(bestSeats([row("x.x.x.x.")], 2)).toBeNull();
+    expect(bestSeats([row("xxxxxx..xxxxxx"), row("xx..xxxxxxxxxx")], 2)).toEqual(["3", "4"]); // not across the aisle
   });
 });
 

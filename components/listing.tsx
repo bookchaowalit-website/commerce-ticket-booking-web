@@ -1,19 +1,19 @@
 import { Poster, StageScene } from "@/components/art";
-import { baht, formatDay, lowestPrice, nextDate, options, searchShows, type Show } from "@/lib/concerts";
+import { baht, formatDay, isOpen, lowestPrice, nextDate, options, searchShows, type Show } from "@/lib/concerts";
 
 type Filter = { q: string; city: string; genre: string };
 
-export function Listing({ shows, today, filter, onFilter }: { shows: Show[]; today: string; filter: Filter; onFilter: (filter: Filter) => void }) {
+export function Listing({ shows, now, filter, onFilter }: { shows: Show[]; now: string; filter: Filter; onFilter: (filter: Filter) => void }) {
   const found = searchShows(shows, filter);
   const first = shows[0];
-  const datesLeft = (show: Show) => show.dates.filter((day) => day >= today).length;
+  const datesLeft = (show: Show) => show.dates.filter((day) => isOpen(show, day, now)).length;
   return (
     <>
       <section className="hero"><div className="wrap">
         <div className="hero-text">
           <h1>คืนนี้อยากไปยืนหน้าเวทีไหน</h1>
           <p>เลือกงาน เลือกที่นั่งจากผัง แล้วรับตั๋วในเครื่องได้เลย</p>
-          <a className="button go" href={`#event-${first.id}`}>จอง {first.name} {formatDay(nextDate(first, today), true)}</a>
+          <a className="button go" href={`#event-${first.id}`}>จอง {first.name} {formatDay(nextDate(first, now), true)}</a>
         </div>
         <StageScene />
       </div></section>
@@ -37,7 +37,7 @@ export function Listing({ shows, today, filter, onFilter }: { shows: Show[]; tod
                 <Poster art={show.art} name={show.name} />
                 <h2>{show.name}</h2>
                 <p>{show.tagline}</p>
-                <p className="soft">{formatDay(nextDate(show, today))}{datesLeft(show) > 1 ? ` (${datesLeft(show)} รอบ)` : ""}<br />{show.venue} {show.city}</p>
+                <p className="soft">{formatDay(nextDate(show, now))}{datesLeft(show) > 1 ? ` (${datesLeft(show)} รอบ)` : ""}<br />{show.venue} {show.city}</p>
                 <p><strong>เริ่ม {baht(lowestPrice(show))}</strong></p>
               </a></li>
             ))}

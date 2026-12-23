@@ -14,7 +14,7 @@ A portfolio visitor who wants to try a full booking flow.
 
 1. Search shows by text, province and genre.
 2. Pick a date, a zone, and seats on a map (or standing tickets by number), at most six; or let the page find 2 to 4 seats side by side.
-3. A ten-minute hold in the page that starts at checkout and keeps running if you go back; when it runs out the seats are released.
+3. Booking for a date closes when the show starts (Thai time). A ten-minute hold in the page that starts at checkout and keeps running if you go back; when it runs out the seats are released.
 4. A simulated payment (no card number is asked for, nothing is charged). Name, email and phone are checked for shape; only the name is saved, on the ticket.
 5. Tickets with a scannable QR of the ticket code, and cancelling a ticket (press twice).
 6. Seats booked in this browser stay unavailable after a reload and in other tabs; bookings from several tabs are saved one at a time (Web Locks). Saved values of the wrong shape are ignored.
