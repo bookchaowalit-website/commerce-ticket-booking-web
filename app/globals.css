@@ -2,7 +2,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1b0d0e;--ink:#fff1ea;--soft:#cfb0ab;--line:#4a2b2c;--field:#a07f7d;--card:#2b1517;--red:#b9241a;--sky:#1f5a73;--picked:#ff6a58;--on-picked:#1b0d0e}}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-block:16px 200px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-body),"Noto Sans Thai",sans-serif;overflow-x:clip}
+body{margin:0;display:flex;flex-direction:column;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-body),"Noto Sans Thai",sans-serif;overflow-x:clip}
 h1,h2{font-family:var(--font-title),"Noto Sans Thai",sans-serif;font-weight:700;line-height:1.2;margin:0;text-wrap:balance}
 h1{font-size:clamp(34px,5.4vw,52px)}
 h2{font-size:clamp(25px,3.4vw,34px)}
@@ -119,3 +119,7 @@ legend{padding:0;margin-bottom:6px;font-weight:500}
 .show-top .wrap{grid-template-columns:96px minmax(0,1fr);gap:16px}
 }
 @media(max-width:520px){.ticket{grid-template-columns:minmax(0,1fr)}.ticket .stub{border-left:0;border-top:3px dashed var(--bg)}}
+/* The footer ends short pages at the bottom of the window. main only takes focus from script, so it needs no ring. */
+body>main{flex:1 0 auto}
+body>main:focus-visible{outline:none}
+.nowrap{white-space:nowrap}

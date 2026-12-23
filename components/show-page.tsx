@@ -52,7 +52,7 @@ export function ShowPage({ show, date, seats, tickets, now, notice, onDate, onSe
           <a className="back" href="#home">กลับไปดูงานทั้งหมด</a>
           <h1>{show.name}</h1>
           <p>{show.tagline}</p>
-          <p>{show.venue} {show.city} เริ่ม {show.time} น. (เปิดประตูก่อน 1 ชั่วโมง)</p>
+          <p>{show.venue} {show.city} เริ่ม {show.time} น. <span className="nowrap">(เปิดประตูก่อน 1 ชั่วโมง)</span></p>
         </div>
       </div></section>
       <div className="wrap">
