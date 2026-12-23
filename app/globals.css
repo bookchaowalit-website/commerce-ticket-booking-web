@@ -1,7 +1,7 @@
 :root{color-scheme:light dark;--bg:#fff;--ink:#241012;--soft:#6d5254;--line:#e6d5d2;--field:#94777a;--card:#fdeee9;--red:#d42a1e;--sky:#a9dcf3;--picked:#d42a1e;--on-picked:#fff;--yellow:#ffd02b;--dark:#241012}
 @media(prefers-color-scheme:dark){:root{--bg:#1b0d0e;--ink:#fff1ea;--soft:#cfb0ab;--line:#4a2b2c;--field:#a07f7d;--card:#2b1517;--red:#b9241a;--sky:#1f5a73;--picked:#ff6a58;--on-picked:#1b0d0e}}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-block:16px 130px;-webkit-text-size-adjust:100%}
+html{scroll-padding-block:16px 200px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-body),"Noto Sans Thai",sans-serif;overflow-x:clip}
 h1,h2{font-family:var(--font-title),"Noto Sans Thai",sans-serif;font-weight:700;line-height:1.2;margin:0;text-wrap:balance}
 h1{font-size:clamp(34px,5.4vw,52px)}
@@ -65,9 +65,9 @@ select{appearance:none;padding-right:34px;background:linear-gradient(45deg,trans
 .legend li::before{content:"";width:18px;height:18px;border-radius:4px;background:var(--sky)}
 .legend [data-state=picked]::before{background:var(--picked)}
 .legend [data-state=taken]::before{content:"×";display:grid;place-content:center;background:none;border:2px solid var(--line);color:var(--soft);line-height:1}
-.seats{overflow-x:auto;padding:4px 4px 12px}
+.seats{overflow-x:auto;scroll-padding-left:36px;padding:4px 4px 12px 0}
 .seats>div{display:flex;gap:3px;width:max-content;margin-bottom:3px;align-items:center}
-.seats span{flex:none;width:20px;font-size:14px;color:var(--soft)}
+.seats span{position:sticky;left:0;z-index:1;flex:none;width:28px;padding-left:4px;line-height:44px;font-size:14px;color:var(--soft);background:var(--bg)}
 .seat{flex:none;width:44px;height:44px;padding:0;font-size:14px;border-radius:9px 9px 5px 5px;background:var(--sky)}
 .seat[data-aisle]{margin-inline-start:12px}
 .seat:disabled{opacity:1;background:none;border:2px solid var(--line);color:var(--soft)}
@@ -79,6 +79,7 @@ select{appearance:none;padding-right:34px;background:linear-gradient(45deg,trans
 .order-bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px}
 .order-bar strong{font-size:20px}
 .order-bar p{font-size:15px;line-height:1.45}
+.order-bar [aria-live] p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .order-bar .go{flex:none}
 .order-bar :focus-visible{outline-color:var(--bg)}
 .warning:not(:empty){font-weight:600;padding-bottom:4px}

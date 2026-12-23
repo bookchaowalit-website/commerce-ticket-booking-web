@@ -218,6 +218,15 @@ describe("booking", () => {
     expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
   });
 
+  it("says why a seat was dropped, over an older warning", () => {
+    visit("event-fah-lang-fon");
+    for (let i = 0; i < 7; i++) press(openSeats()[i]);
+    expect($(".warning").textContent).toContain("สูงสุด 6 ใบ");
+    other([pickedIds()[0]]);
+    act(() => { window.dispatchEvent(new Event("storage")); });
+    expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
+  });
+
   it("does not bring a dropped seat back when the other tab cancels", () => {
     visit("event-fah-lang-fon");
     press(button("3 ที่"));
