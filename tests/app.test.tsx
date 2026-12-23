@@ -314,6 +314,21 @@ describe("booking", () => {
     expect(pickedIds()).toEqual([]);
   });
 
+  it("leaves the checkout when another tab books a held seat", () => {
+    visit("event-fah-lang-fon");
+    press(button("2 ที่"));
+    const ids = pickedIds();
+    press(button("ไปชำระเงิน"));
+    settle();
+    other([ids[0]]);
+    act(() => { window.dispatchEvent(new Event("storage")); });
+    act(() => { vi.advanceTimersByTime(1000); });
+    settle();
+    expect(window.location.hash).toBe("#event-fah-lang-fon");
+    expect(pickedIds()).toEqual([ids[1]]);
+    expect($(".warning").textContent).toContain("เพิ่งถูกจองไป");
+  });
+
   it("leaves the checkout as soon as the show starts", () => {
     vi.setSystemTime(new Date("2027-02-20T11:59:30Z"));
     visit("event-fah-lang-fon");

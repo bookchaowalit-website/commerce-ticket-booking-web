@@ -34,6 +34,11 @@ describe("MCP route", () => {
     expect((await call("get_seat_map", { concert: "piano-khuen", date: "2020-01-01" })).error.code).toBe(-32602);
   });
 
+  it("rejects a date that is not text", async () => {
+    const { result } = await call("get_seat_map", { concert: "piano-khuen" });
+    expect((await call("get_seat_map", { concert: "piano-khuen", date: [result.date] })).error.code).toBe(-32602);
+  });
+
   it("leaves out dates that have passed", async () => {
     vi.useFakeTimers({ now: new Date("2027-02-21T05:00:00Z"), toFake: ["Date"] });
     try {

@@ -30,8 +30,8 @@ function callTool(name: string | undefined, args: Record<string, unknown> = {}) 
     case "get_seat_map": {
       const show = shows.find((item) => item.id === args.concert);
       if (!show) throw new RpcError(-32602, `No concert ${String(args.concert)}`);
-      const date = args.date === undefined ? nextDate(show, now) : String(args.date);
-      if (!show.dates.includes(date)) throw new RpcError(-32602, `No date ${date}`);
+      const date = args.date === undefined ? nextDate(show, now) : args.date;
+      if (typeof date !== "string" || !show.dates.includes(date)) throw new RpcError(-32602, `No date ${String(date)}`);
       return {
         concert: show.id, date,
         zones: show.zones.map((z) => ({ name: z.name, price: z.price, standing: !z.cols, available: seatsLeft(show, date, z), openSeats: seatRows(show, date, z).flatMap((r) => r.seats).filter((s) => !s.taken).map((s) => s.id) })),

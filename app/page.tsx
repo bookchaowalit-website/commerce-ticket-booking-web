@@ -72,6 +72,7 @@ export default function Home() {
   const checkHold = useEffectEvent(() => {
     if (isOver(order.until)) release(HOLD_OVER);
     else if (ordered && !isOpen(ordered, order.date, bangkokNow())) release(DATE_OVER);
+    else if (hash === "checkout" && ordered && openSeats(ordered, order.date, order.seats, tickets).length < order.seats.length) go(`event-${order.show}`);
   });
   useEffect(() => {
     if (!order.until) return;
