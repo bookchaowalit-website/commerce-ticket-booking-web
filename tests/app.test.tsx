@@ -107,6 +107,9 @@ describe("booking", () => {
     visit("tickets");
     press(button("ยกเลิกการจอง"));
     expect(saved()).toHaveLength(1);
+    const held = new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true });
+    act(() => { button("กดอีกครั้ง").dispatchEvent(held); });
+    expect(held.defaultPrevented).toBe(true); // holding Enter down cannot confirm
     press(button("กดอีกครั้ง"));
     expect(saved()).toEqual([]);
     expect($(".empty").textContent).toContain("ยังไม่มีตั๋ว");

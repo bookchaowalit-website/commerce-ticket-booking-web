@@ -45,7 +45,6 @@ describe("shows", () => {
   it("uses the time in Thailand", () => {
     expect(bangkokNow(new Date("2027-01-14T17:05:00Z"))).toBe("2027-01-15T00:05");
     expect(formatDay("2027-01-15")).toContain("2570");
-    expect(formatDay("2027-01-15", true)).not.toContain("2570");
   });
 
   it("searches by text, city and genre together", () => {

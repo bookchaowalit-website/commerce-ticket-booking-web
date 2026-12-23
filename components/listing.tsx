@@ -13,7 +13,7 @@ export function Listing({ shows, now, filter, onFilter }: { shows: Show[]; now: 
         <div className="hero-text">
           <h1>คืนนี้อยากไปยืนหน้าเวทีไหน</h1>
           <p>เลือกงาน เลือกที่นั่งจากผัง แล้วรับตั๋วในเครื่องได้เลย</p>
-          <a className="button go" href={`#event-${first.id}`}>จอง {first.name} {formatDay(nextDate(first, now), true)}</a>
+          <a className="button go" href={`#event-${first.id}`}>จองบัตร {first.name}</a>
         </div>
         <StageScene />
       </div></section>

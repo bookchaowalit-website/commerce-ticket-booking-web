@@ -48,8 +48,8 @@ export function bangkokNow(now: Date = new Date()): string {
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 const addDays = (day: string, days: number) => new Date(utc(day).getTime() + days * 86_400_000).toISOString().slice(0, 10);
 
-export function formatDay(day: string, short = false): string {
-  return utc(day).toLocaleDateString("th-TH", { timeZone: "UTC", day: "numeric", month: "short", ...(short ? {} : { weekday: "short", year: "numeric" }) });
+export function formatDay(day: string): string {
+  return utc(day).toLocaleDateString("th-TH", { timeZone: "UTC", day: "numeric", month: "short", weekday: "short", year: "numeric" });
 }
 
 export const baht = (amount: number) => `${amount.toLocaleString("th-TH")} บาท`;

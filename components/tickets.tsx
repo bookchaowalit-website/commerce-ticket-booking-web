@@ -21,7 +21,7 @@ export function Tickets({ tickets, booked, onCancel }: { tickets: Ticket[]; book
               <div><dt>ยอดรวม</dt><dd>{baht(ticket.total)}</dd></div>
               <div><dt>บัตร {ticket.seats.length} ใบ</dt><dd>{ticket.seats.map(seatLabel).join(", ")}</dd></div>
             </dl>
-            <button type="button" onClick={() => (asking === ticket.code ? onCancel(ticket.code) : setAsking(ticket.code))}>
+            <button type="button" onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }} onClick={() => (asking === ticket.code ? onCancel(ticket.code) : setAsking(ticket.code))}>
               {asking === ticket.code ? "กดอีกครั้งเพื่อยืนยันยกเลิก" : "ยกเลิกการจอง"}
             </button>
           </div>
